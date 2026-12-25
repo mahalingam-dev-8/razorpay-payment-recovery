@@ -1,0 +1,8 @@
+.env
+target/
+.idea/
+.vscode/
+*.iml
+.mvn/wrapper/maven-wrapper.jar
+CLAUDE.md
+.claude/

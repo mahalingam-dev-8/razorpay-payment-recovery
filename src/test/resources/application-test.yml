@@ -1,0 +1,4 @@
+# Tests run on a separate local PostgreSQL database, never the app database.
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/payment_recovery_test}

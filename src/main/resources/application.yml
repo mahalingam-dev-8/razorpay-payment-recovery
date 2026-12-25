@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: payment-recovery
+  # Reads DB_PASSWORD and the Razorpay keys from .env if the file exists.
+  # In CI the same names come from environment variables instead.
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/payment_recovery}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD}
