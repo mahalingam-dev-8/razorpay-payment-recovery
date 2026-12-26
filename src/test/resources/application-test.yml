@@ -2,3 +2,10 @@
 spring:
   datasource:
     url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/payment_recovery_test}
+
+# Tests never call the real Razorpay. CreateOrderTest replaces base-url with its fake server.
+razorpay:
+  base-url: http://localhost:1
+  key-id: rzp_test_dummy
+  key-secret: dummy_secret
+  read-timeout: 1s

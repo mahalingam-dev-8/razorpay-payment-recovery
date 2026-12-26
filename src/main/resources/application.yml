@@ -9,3 +9,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/payment_recovery}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD}
+
+razorpay:
+  base-url: https://api.razorpay.com
+  key-id: ${RAZORPAY_KEY_ID}
+  key-secret: ${RAZORPAY_KEY_SECRET}
+  connect-timeout: 3s
+  read-timeout: 10s
