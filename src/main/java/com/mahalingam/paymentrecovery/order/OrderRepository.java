@@ -1,5 +1,6 @@
 package com.mahalingam.paymentrecovery.order;
 
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -27,6 +28,25 @@ public class OrderRepository {
     public void saveRazorpayOrderId(long orderId, String razorpayOrderId) {
         jdbc.sql("UPDATE orders SET razorpay_order_id = ? WHERE id = ?")
                 .params(razorpayOrderId, orderId)
+                .update();
+    }
+
+    /** Locks this one row until the transaction ends. Others who want to lock it must wait. */
+    public Optional<Order> findByRazorpayOrderIdAndLock(String razorpayOrderId) {
+        return jdbc.sql("""
+                SELECT id, order_ref, amount_paise, currency, status
+                FROM orders
+                WHERE razorpay_order_id = ?
+                FOR UPDATE
+                """)
+                .param(razorpayOrderId)
+                .query(Order.class)
+                .optional();
+    }
+
+    public void markPaid(long orderId) {
+        jdbc.sql("UPDATE orders SET status = 'PAID', paid_at = now() WHERE id = ?")
+                .param(orderId)
                 .update();
     }
 }

@@ -6,5 +6,5 @@ public record OrderResponse(
         String razorpayOrderId,
         long amountPaise,
         String currency,
-        String status) {
+        OrderStatus status) {
 }

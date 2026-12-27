@@ -1,0 +1,38 @@
+package com.mahalingam.paymentrecovery.payment;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class PaymentRepository {
+
+    private final JdbcClient jdbc;
+
+    public PaymentRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** Returns false if this payment id was already saved. */
+    public boolean insertIfNew(long orderId, CapturedPayment payment) {
+        int rows = jdbc.sql("""
+                INSERT INTO payments (order_id, razorpay_payment_id, amount_paise, currency, found_by)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (razorpay_payment_id) DO NOTHING
+                """)
+                .params(orderId, payment.razorpayPaymentId(), payment.amountPaise(),
+                        payment.currency(), payment.foundBy().name())
+                .update();
+        return rows == 1;
+    }
+
+    /** orderId is null when we do not know the order. The same issue is saved only once. */
+    public void saveIssue(Long orderId, String razorpayPaymentId, IssueType type, String details) {
+        jdbc.sql("""
+                INSERT INTO payment_issues (order_id, razorpay_payment_id, issue_type, details)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT (razorpay_payment_id, issue_type) DO NOTHING
+                """)
+                .params(orderId, razorpayPaymentId, type.name(), details)
+                .update();
+    }
+}
