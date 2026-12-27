@@ -9,6 +9,11 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/payment_recovery}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD}
+  # Two threads, so a slow reconciliation job cannot stop the webhook worker.
+  task:
+    scheduling:
+      pool:
+        size: 2
 
 razorpay:
   base-url: https://api.razorpay.com

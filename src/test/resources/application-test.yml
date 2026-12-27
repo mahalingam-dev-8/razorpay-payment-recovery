@@ -3,6 +3,11 @@ spring:
   datasource:
     url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/payment_recovery_test}
 
+# The timer is off. Tests call the worker themselves.
+app:
+  scheduling:
+    enabled: false
+
 # Tests never call the real Razorpay. CreateOrderTest replaces base-url with its fake server.
 razorpay:
   base-url: http://localhost:1
