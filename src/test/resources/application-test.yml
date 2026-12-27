@@ -8,4 +8,5 @@ razorpay:
   base-url: http://localhost:1
   key-id: rzp_test_dummy
   key-secret: dummy_secret
+  webhook-secret: dummy_webhook_secret
   read-timeout: 1s

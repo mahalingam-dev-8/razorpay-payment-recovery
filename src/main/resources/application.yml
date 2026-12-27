@@ -14,5 +14,6 @@ razorpay:
   base-url: https://api.razorpay.com
   key-id: ${RAZORPAY_KEY_ID}
   key-secret: ${RAZORPAY_KEY_SECRET}
+  webhook-secret: ${RAZORPAY_WEBHOOK_SECRET}
   connect-timeout: 3s
   read-timeout: 10s
