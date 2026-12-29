@@ -33,6 +33,9 @@ public class PaymentService {
         if (!paymentRepository.insertIfNew(order.id(), payment)) {
             return false; // Already done by an earlier call.
         }
+        // The payment is captured now, so an earlier NOT_CAPTURED issue is solved.
+        paymentRepository.resolveNotCaptured(payment.razorpayPaymentId());
+
         if (order.status() == OrderStatus.PAID) {
             return stopWithIssue(order, payment, IssueType.EXTRA_PAYMENT, "The order is already PAID");
         }

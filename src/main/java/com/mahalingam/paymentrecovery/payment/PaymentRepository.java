@@ -25,6 +25,22 @@ public class PaymentRepository {
         return rows == 1;
     }
 
+    public boolean exists(String razorpayPaymentId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM payments WHERE razorpay_payment_id = ?)")
+                .param(razorpayPaymentId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    public void resolveNotCaptured(String razorpayPaymentId) {
+        jdbc.sql("""
+                UPDATE payment_issues SET status = 'RESOLVED'
+                WHERE razorpay_payment_id = ? AND issue_type = 'NOT_CAPTURED' AND status = 'OPEN'
+                """)
+                .param(razorpayPaymentId)
+                .update();
+    }
+
     /** orderId is null when we do not know the order. The same issue is saved only once. */
     public void saveIssue(Long orderId, String razorpayPaymentId, IssueType type, String details) {
         jdbc.sql("""

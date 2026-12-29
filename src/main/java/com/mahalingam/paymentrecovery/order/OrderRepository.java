@@ -1,5 +1,6 @@
 package com.mahalingam.paymentrecovery.order;
 
+import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -42,6 +43,44 @@ public class OrderRepository {
                 .param(razorpayOrderId)
                 .query(Order.class)
                 .optional();
+    }
+
+    /** Same lock, for an order that we already know exists. */
+    public Order findByIdAndLock(long orderId) {
+        return jdbc.sql("""
+                SELECT id, order_ref, amount_paise, currency, status
+                FROM orders
+                WHERE id = ?
+                FOR UPDATE
+                """)
+                .param(orderId)
+                .query(Order.class)
+                .single();
+    }
+
+    /** Younger orders are left out: their webhook may still be on its way. */
+    public List<PendingOrder> findPendingToCheck() {
+        return jdbc.sql("""
+                SELECT id, razorpay_order_id
+                FROM orders
+                WHERE status = 'PENDING' AND created_at < now() - interval '5 minutes'
+                ORDER BY created_at, id
+                """)
+                .query(PendingOrder.class)
+                .list();
+    }
+
+    /** Lock the order first. Returns false if it is not old enough, not PENDING, or has an OPEN issue. */
+    public boolean expireIfOld(long orderId) {
+        int rows = jdbc.sql("""
+                UPDATE orders SET status = 'EXPIRED'
+                WHERE id = ? AND status = 'PENDING' AND created_at < now() - interval '3 days'
+                  AND NOT EXISTS (SELECT 1 FROM payment_issues
+                                  WHERE order_id = orders.id AND payment_issues.status = 'OPEN')
+                """)
+                .param(orderId)
+                .update();
+        return rows == 1;
     }
 
     public void markPaid(long orderId) {

@@ -5,5 +5,6 @@ public enum IssueType {
     UNKNOWN_ORDER,
     EXTRA_PAYMENT,
     LATE_PAYMENT,
-    AMOUNT_MISMATCH
+    AMOUNT_MISMATCH,
+    NOT_CAPTURED
 }

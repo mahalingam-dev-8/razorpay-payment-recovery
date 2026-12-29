@@ -2,6 +2,7 @@ package com.mahalingam.paymentrecovery.razorpay;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -64,6 +66,27 @@ public class RazorpayClient {
             log.warn("Razorpay create order failed for order {}: {}", orderRef, e.getMessage());
             throw new RazorpayException("Could not create the Razorpay order", e);
         }
+    }
+
+    /** Returns all payment attempts for one Razorpay order, also the failed ones. */
+    public List<RazorpayPayment> fetchPayments(String razorpayOrderId) {
+        try {
+            RazorpayPayments payments = restClient.get()
+                    .uri("/v1/orders/{id}/payments", razorpayOrderId)
+                    .retrieve()
+                    .body(RazorpayPayments.class);
+            if (payments == null || payments.items() == null) {
+                throw new RestClientException("Razorpay reply has no payment list");
+            }
+            return payments.items();
+        } catch (HttpClientErrorException.BadRequest | HttpClientErrorException.NotFound e) {
+            throw new RazorpayOrderRejectedException("Razorpay does not accept this order", e);
+        } catch (RestClientException e) {
+            throw new RazorpayException("Could not get the payments from Razorpay", e);
+        }
+    }
+
+    private record RazorpayPayments(List<RazorpayPayment> items) {
     }
 
     /** The only field we need from the reply. */
