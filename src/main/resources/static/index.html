@@ -187,7 +187,9 @@
       amount: order.amountPaise,
       currency: order.currency,
       name: "Payment recovery demo",
-      prefill: { name: customer.name, email: customer.email, contact: "+919999999999" },
+      prefill: { name: customer.name, email: customer.email, contact: "+919977665544" },
+      // Do not offer to save card details for the next payment.
+      remember_customer: false,
       // A browser message can be faked, so this does not mark the order as PAID.
       // Only the webhook or the job does that, on the server.
       handler: () => showMessage("Payment sent. Waiting for the server to confirm it.")

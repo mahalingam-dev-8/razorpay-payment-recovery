@@ -29,6 +29,8 @@ class PageTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(html).contains("checkout.razorpay.com");
+        // Razorpay gets a made-up phone number and is told not to save cards.
+        assertThat(html).contains("contact: \"+919977665544\"", "remember_customer: false");
         // The only input is the "drop webhooks" checkbox.
         assertThat(html).containsOnlyOnce("<input").contains("type=\"checkbox\"").doesNotContain("<textarea");
     }

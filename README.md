@@ -7,7 +7,15 @@ This Spring Boot service makes sure that doesn't happen. It processes webhooks
 safely, and a job asks Razorpay about unpaid orders to find payments whose
 webhook was lost.
 
-![Demo page: one order was paid by a webhook, others were recovered by the reconciliation job](docs/demo.png)
+[![Demo page: one order was paid by a webhook, others were recovered by the reconciliation job](docs/demo.png)](https://www.loom.com/share/41f05a7c35ed45309d5c0a247e3f936b)
+
+**[Watch the demo](https://www.loom.com/share/41f05a7c35ed45309d5c0a247e3f936b)** (85 seconds, no sound, Razorpay test mode):
+
+1. Webhooks are switched off, to act like a lost message.
+2. The customer pays with a Razorpay test payment.
+3. The order still shows as pending, even though the customer paid.
+4. The job asks Razorpay and finds the payment.
+5. The order is now paid.
 
 ## How it works
 
