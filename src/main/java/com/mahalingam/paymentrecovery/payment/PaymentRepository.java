@@ -1,5 +1,6 @@
 package com.mahalingam.paymentrecovery.payment;
 
+import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -50,5 +51,19 @@ public class PaymentRepository {
                 """)
                 .params(orderId, razorpayPaymentId, type.name(), details)
                 .update();
+    }
+
+    /** For the demo page. RESOLVED issues are left out. */
+    public List<IssueSummary> findLatest20OpenIssues() {
+        return jdbc.sql("""
+                SELECT i.issue_type, o.order_ref, i.razorpay_payment_id, i.details, i.created_at
+                FROM payment_issues i
+                LEFT JOIN orders o ON o.id = i.order_id
+                WHERE i.status = 'OPEN'
+                ORDER BY i.id DESC
+                LIMIT 20
+                """)
+                .query(IssueSummary.class)
+                .list();
     }
 }

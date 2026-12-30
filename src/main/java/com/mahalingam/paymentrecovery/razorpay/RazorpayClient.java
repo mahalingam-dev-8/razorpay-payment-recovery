@@ -24,6 +24,7 @@ public class RazorpayClient {
     private static final int AUTO_CAPTURE_MINUTES = 3 * 24 * 60;
 
     private final RestClient restClient;
+    private final String keyId;
 
     public RazorpayClient(
             @Value("${razorpay.base-url}") String baseUrl,
@@ -35,11 +36,17 @@ public class RazorpayClient {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(readTimeout);
 
+        this.keyId = keyId;
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory)
                 .defaultHeaders(headers -> headers.setBasicAuth(keyId, keySecret))
                 .build();
+    }
+
+    /** The public half of the API key. The browser needs it to open the payment window. */
+    public String keyId() {
+        return keyId;
     }
 
     /** Creates a Razorpay order with automatic capture and returns its id (order_...). */

@@ -1,5 +1,6 @@
 package com.mahalingam.paymentrecovery.order;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -59,14 +60,29 @@ public class OrderRepository {
     }
 
     /** Younger orders are left out: their webhook may still be on its way. */
-    public List<PendingOrder> findPendingToCheck() {
+    public List<PendingOrder> findPendingToCheck(Duration minAge) {
         return jdbc.sql("""
                 SELECT id, razorpay_order_id
                 FROM orders
-                WHERE status = 'PENDING' AND created_at < now() - interval '5 minutes'
+                WHERE status = 'PENDING' AND created_at < now() - make_interval(secs => ?)
                 ORDER BY created_at, id
                 """)
+                .param(minAge.toSeconds())
                 .query(PendingOrder.class)
+                .list();
+    }
+
+    /** For the demo page only: it contains customer details, and the app has no login. */
+    public List<OrderSummary> findLatest20() {
+        return jdbc.sql("""
+                SELECT order_ref, customer_name, customer_email, amount_paise, currency, status, created_at,
+                       (SELECT found_by FROM payments
+                        WHERE order_id = orders.id ORDER BY payments.id LIMIT 1) AS found_by
+                FROM orders
+                ORDER BY id DESC
+                LIMIT 20
+                """)
+                .query(OrderSummary.class)
                 .list();
     }
 

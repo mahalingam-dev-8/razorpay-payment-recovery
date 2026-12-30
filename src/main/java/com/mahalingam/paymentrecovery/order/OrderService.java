@@ -28,6 +28,7 @@ public class OrderService {
         orderRepository.saveRazorpayOrderId(order.id(), razorpayOrderId);
 
         return new OrderResponse(
-                order.orderRef(), razorpayOrderId, order.amountPaise(), order.currency(), order.status());
+                order.orderRef(), razorpayOrderId, razorpayClient.keyId(),
+                order.amountPaise(), order.currency(), order.status());
     }
 }

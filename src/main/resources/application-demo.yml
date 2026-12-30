@@ -1,0 +1,5 @@
+# Only for showing the project. Start with the profile "demo".
+# The job checks orders after 10 seconds, so nobody has to wait 5 minutes.
+app:
+  reconciliation:
+    min-order-age: 10s

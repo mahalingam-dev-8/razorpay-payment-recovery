@@ -101,6 +101,15 @@ class CreateOrderTest {
     }
 
     @Test
+    void replyHasTheKeyIdButNeverTheKeySecret() throws Exception {
+        String json = createOrder(VALID_ORDER)
+                .andExpect(jsonPath("$.razorpayKeyId").value("rzp_test_dummy"))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(json).doesNotContain("dummy_secret");
+    }
+
+    @Test
     void razorpayIsAskedForAutomaticCapture() throws Exception {
         createOrder(VALID_ORDER).andExpect(status().isCreated());
 

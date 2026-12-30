@@ -6,11 +6,13 @@ import com.mahalingam.paymentrecovery.razorpay.RazorpayClient;
 import com.mahalingam.paymentrecovery.razorpay.RazorpayException;
 import com.mahalingam.paymentrecovery.razorpay.RazorpayOrderRejectedException;
 import com.mahalingam.paymentrecovery.razorpay.RazorpayPayment;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -25,13 +27,16 @@ public class ReconciliationJob {
     private final OrderRepository orders;
     private final RazorpayClient razorpay;
     private final OrderReconciler reconciler;
+    private final Duration minOrderAge;
 
     public ReconciliationJob(ReconciliationRunRepository runs, OrderRepository orders,
-                             RazorpayClient razorpay, OrderReconciler reconciler) {
+                             RazorpayClient razorpay, OrderReconciler reconciler,
+                             @Value("${app.reconciliation.min-order-age}") Duration minOrderAge) {
         this.runs = runs;
         this.orders = orders;
         this.razorpay = razorpay;
         this.reconciler = reconciler;
+        this.minOrderAge = minOrderAge;
     }
 
     /** Not @Transactional: no transaction may be open while we wait for Razorpay. */
@@ -62,7 +67,7 @@ public class ReconciliationJob {
     /** Returns null if all orders were tried, or the reason for stopping early. */
     private String checkOrders(RunCounts counts) {
         int failedCallsInARow = 0;
-        for (PendingOrder order : orders.findPendingToCheck()) {
+        for (PendingOrder order : orders.findPendingToCheck(minOrderAge)) {
             try {
                 List<RazorpayPayment> payments = askRazorpay(order);
                 if (order.razorpayOrderId() != null) {

@@ -22,3 +22,8 @@ razorpay:
   webhook-secret: ${RAZORPAY_WEBHOOK_SECRET}
   connect-timeout: 3s
   read-timeout: 10s
+
+app:
+  reconciliation:
+    # The job leaves younger orders alone: their webhook may still be on its way.
+    min-order-age: 5m

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment recovery</title>
+<style>
+  :root {
+    --ink: #14202e; --muted: #55647a; --line: #dfe5ed; --hairline: #edf0f5; --page: #f3f6fa; --card: #fff;
+    --blue: #1f5eff; --blue-dark: #1749cc; --blue-pale: #eef3ff;
+    --green: #12693a; --green-pale: #e2f5ea; --amber: #7a4d00; --amber-pale: #fdf0d5; --red: #b93232;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { background: var(--card); border-bottom: 1px solid var(--line); }
+  header > div, main { max-width: 1152px; margin: 0 auto; padding: 1rem 1.5rem; }
+  h1 { font-size: 1.375rem; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+  h2 { font-size: 1.0625rem; font-weight: 600; margin: 0; }
+  p { margin: 0; }
+  .muted { color: var(--muted); font-size: .875rem; }
+  .between { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+
+  /* Payment and controls share one panel, because they are used together. */
+  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-block: 2rem 3rem; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .top > section { padding: 1.5rem; display: grid; gap: 1.125rem; align-content: start; }
+  .top > section + section { border-left: 1px solid var(--line); }
+  .list { padding: 1.5rem 1.5rem .5rem; }
+
+  button { font: inherit; font-weight: 600; min-height: 48px; border-radius: 8px; padding: 0 1.125rem; cursor: pointer; white-space: nowrap; }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 3px solid #8fb0ff; outline-offset: 2px; }
+  .primary { border: 0; background: var(--blue); color: #fff; }
+  .primary:hover { background: var(--blue-dark); }
+  .secondary { border: 1px solid var(--blue); background: var(--card); color: var(--blue); }
+  .secondary:hover { background: var(--blue-pale); }
+
+  .amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+  .amounts button { border: 2px solid #cbd4e0; background: var(--card); color: var(--ink); padding: 0 .5rem; }
+  .amounts button:hover { border-color: #93a3b8; }
+  .amounts button[aria-pressed=true] { border-color: var(--blue); background: var(--blue-pale); color: var(--blue-dark); }
+
+  input[type=checkbox] { appearance: none; flex: none; width: 56px; height: 30px; margin: 0; border-radius: 999px; background: #75849a; cursor: pointer; position: relative; transition: background .15s; }
+  input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  input[type=checkbox]:checked { background: var(--red); }
+  input[type=checkbox]:checked::after { transform: translateX(26px); }
+  .run { border-top: 1px solid var(--hairline); padding-top: 1.125rem; }
+
+  .scroll { overflow-x: auto; margin-top: .5rem; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th { font-size: .8125rem; font-weight: 500; color: var(--muted); }
+  th, td { text-align: left; padding: .75rem 1rem .75rem 0; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+  th { border-color: var(--line); }
+  tbody tr:last-child td { border-bottom: 0; }
+  .number { text-align: right; padding-right: 2.5rem; }
+  .details { white-space: normal; min-width: 16rem; }
+  td.empty { color: var(--muted); padding-block: 1.25rem; white-space: normal; }
+
+  .status { border-radius: 999px; padding: .15rem .65rem; font-size: .8125rem; font-weight: 600; background: #e8edf4; color: #3b4a5e; }
+  .PAID { background: var(--green-pale); color: var(--green); }
+  .PENDING { background: var(--amber-pale); color: var(--amber); }
+
+  @media (max-width: 760px) {
+    .top { grid-template-columns: minmax(0, 1fr); }
+    .top > section + section { border-left: 0; border-top: 1px solid var(--line); }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="between">
+    <h1>Payment recovery</h1>
+    <span class="status">Razorpay test mode</span>
+  </div>
+</header>
+
+<main>
+  <div class="panel top">
+    <section>
+      <h2>New payment</h2>
+      <div class="amounts" id="amounts" role="group" aria-label="Amount">
+        <button type="button" data-paise="10000" aria-pressed="false">₹100</button>
+        <button type="button" data-paise="50000" aria-pressed="true">₹500</button>
+        <button type="button" data-paise="100000" aria-pressed="false">₹1,000</button>
+      </div>
+      <button type="button" id="pay" class="primary">Pay ₹500</button>
+      <p class="muted">Uses a made-up customer. Don't enter real details in the payment window.</p>
+      <p id="message" role="status"></p>
+    </section>
+
+    <section id="controls" hidden>
+      <h2>Demo controls</h2>
+      <label class="between">
+        <span>Drop all webhooks<br><span class="muted">Reply 200 but don't save them</span></span>
+        <input id="dropWebhooks" type="checkbox" role="switch">
+      </label>
+      <div class="between run">
+        <span>Reconciliation job<br><span class="muted">Asks Razorpay about pending orders older than 10 seconds</span></span>
+        <button type="button" id="runJob" class="secondary">Run job now</button>
+      </div>
+      <p id="lastRun" class="muted" role="status"></p>
+    </section>
+  </div>
+
+  <section id="orderList" class="panel list" hidden>
+    <h2>Latest orders</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Order</th><th>Created</th><th>Name</th><th>Email</th><th class="number">Amount</th><th>Status</th><th>Found by</th></tr></thead>
+        <tbody id="orders"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="issueList" class="panel list" hidden>
+    <h2>Open payment issues</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Problem</th><th>Order</th><th>Payment</th><th>Details</th></tr></thead>
+        <tbody id="issues"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const showMessage = text => { $("message").textContent = text; };
+
+  // Made-up people. example.com can never be a real email address.
+  const CUSTOMERS = ["Ravi", "Priya", "Arun", "Meena", "Kiran"]
+    .map(name => ({ name, email: name.toLowerCase() + "@example.com" }));
+
+  async function call(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) throw new Error("The server replied " + response.status + ".");
+    return response.json();
+  }
+
+  // ---------- pay ----------
+
+  let amountPaise = 50000;
+
+  $("amounts").addEventListener("click", event => {
+    const chosen = event.target.closest("button");
+    if (!chosen) return;
+    amountPaise = Number(chosen.dataset.paise);
+    for (const button of $("amounts").children) button.setAttribute("aria-pressed", button === chosen);
+    $("pay").textContent = "Pay " + chosen.textContent;
+  });
+
+  $("pay").addEventListener("click", async () => {
+    const customer = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)];
+    $("pay").disabled = true;
+    showMessage("Creating the order...");
+    try {
+      const order = await call("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: customer.name,
+          customerEmail: customer.email,
+          amountPaise
+        })
+      });
+      openPaymentWindow(order, customer);
+    } catch (error) {
+      showMessage("Could not create the order. " + error.message);
+    } finally {
+      $("pay").disabled = false;
+    }
+  });
+
+  function openPaymentWindow(order, customer) {
+    if (!window.Razorpay) {
+      showMessage("The Razorpay script did not load. Check the internet connection.");
+      return;
+    }
+    showMessage("");
+    new Razorpay({
+      key: order.razorpayKeyId,
+      order_id: order.razorpayOrderId,
+      amount: order.amountPaise,
+      currency: order.currency,
+      name: "Payment recovery demo",
+      prefill: { name: customer.name, email: customer.email, contact: "+919999999999" },
+      // A browser message can be faked, so this does not mark the order as PAID.
+      // Only the webhook or the job does that, on the server.
+      handler: () => showMessage("Payment sent. Waiting for the server to confirm it.")
+    }).open();
+  }
+
+  // ---------- lists ----------
+
+  /** textContent, not innerHTML: HTML inside a name is shown as text and never runs. */
+  function row(cells) {
+    const tr = document.createElement("tr");
+    for (const text of cells) tr.insertCell().textContent = text ?? "-";
+    return tr;
+  }
+
+  /** NOT_CAPTURED becomes "Not captured". */
+  const words = code => code.charAt(0) + code.slice(1).toLowerCase().replaceAll("_", " ");
+
+  function orderRow(order) {
+    const notFound = order.status === "PENDING" ? "Not found yet" : "No payment";
+    const tr = row([
+      order.orderRef.slice(0, 8),
+      new Date(order.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }),
+      order.customerName,
+      order.customerEmail,
+      (order.amountPaise / 100).toLocaleString("en-IN", { style: "currency", currency: order.currency }),
+      "",
+      order.foundBy ? words(order.foundBy) : notFound
+    ]);
+    tr.cells[4].className = "number";
+    const status = document.createElement("span");
+    status.className = "status " + order.status;
+    status.textContent = words(order.status);
+    tr.cells[5].append(status);
+    return tr;
+  }
+
+  /** Shows the rows, or one line of text if there are none. */
+  function fill(id, rows, emptyText) {
+    if (rows.length === 0) {
+      const tr = row([emptyText]);
+      tr.cells[0].className = "empty";
+      tr.cells[0].colSpan = 7;
+      rows = [tr];
+    }
+    $(id).replaceChildren(...rows);
+  }
+
+  function issueRow(issue) {
+    const tr = row([words(issue.issueType), issue.orderRef?.slice(0, 8), issue.razorpayPaymentId, issue.details]);
+    tr.cells[3].className = "details";
+    return tr;
+  }
+
+  async function refresh() {
+    try {
+      const [orders, issues] = await Promise.all([call("/api/demo/orders"), call("/api/demo/issues")]);
+      fill("orders", orders.map(orderRow), "No orders yet. Choose an amount and pay to create one.");
+      fill("issues", issues.map(issueRow), "No open issues.");
+    } catch (error) {
+      console.warn("Could not refresh the lists", error);
+    }
+  }
+
+  // ---------- demo controls ----------
+
+  function showState(state) {
+    $("dropWebhooks").checked = state.dropWebhooks;
+    const run = state.lastRun;
+    $("lastRun").textContent = run
+      ? `Last run: ${words(run.status)}, checked ${run.ordersChecked}, recovered ${run.ordersRecovered}, expired ${run.ordersExpired}`
+        + (run.lastError ? ` (${run.lastError})` : "")
+      : "The job has not run yet.";
+  }
+
+  $("dropWebhooks").addEventListener("change", async event => {
+    const wanted = event.target.checked;
+    try {
+      showState(await call("/api/demo/drop-webhooks?on=" + wanted, { method: "PUT" }));
+    } catch (error) {
+      event.target.checked = !wanted;
+      $("lastRun").textContent = "Could not change the switch. " + error.message;
+    }
+  });
+
+  $("runJob").addEventListener("click", async () => {
+    $("runJob").disabled = true;
+    try {
+      showState(await call("/api/demo/run-job", { method: "POST" }));
+      refresh();
+    } catch (error) {
+      $("lastRun").textContent = "Could not run the job. " + error.message;
+    } finally {
+      $("runJob").disabled = false;
+    }
+  });
+
+  // Without the demo profile this gives 404, and the demo part stays hidden.
+  call("/api/demo").then(state => {
+    showState(state);
+    for (const id of ["controls", "orderList", "issueList"]) $(id).hidden = false;
+    refresh();
+    setInterval(refresh, 2000);
+  }).catch(() => {});
+</script>
+</body>
+</html>

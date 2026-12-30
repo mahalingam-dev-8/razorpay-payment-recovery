@@ -34,6 +34,17 @@ public class ReconciliationRunRepository {
                 .optional();
     }
 
+    public Optional<RunSummary> findLast() {
+        return jdbc.sql("""
+                SELECT status, orders_checked, orders_recovered, orders_expired, last_error
+                FROM reconciliation_runs
+                ORDER BY id DESC
+                LIMIT 1
+                """)
+                .query(RunSummary.class)
+                .optional();
+    }
+
     /** Changes nothing if this run was already marked FAILED because it took too long. */
     void finish(long runId, RunStatus status, RunCounts counts, String error) {
         jdbc.sql("""
